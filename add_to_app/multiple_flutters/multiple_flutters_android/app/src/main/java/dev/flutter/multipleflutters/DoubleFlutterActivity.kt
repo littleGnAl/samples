@@ -14,10 +14,10 @@ import io.flutter.embedding.engine.FlutterEngineCache
  */
 class DoubleFlutterActivity : FragmentActivity(), EngineBindingsDelegate {
     private val topBindings: EngineBindings by lazy {
-        EngineBindings(activity = this, delegate = this, entrypoint = "topMain")
+        EngineBindings(activity = this, delegate = this, entrypoint = "main")
     }
     private val bottomBindings: EngineBindings by lazy {
-        EngineBindings(activity = this, delegate = this, entrypoint = "bottomMain")
+        EngineBindings(activity = this, delegate = this, entrypoint = "main")
     }
     private val numberOfFlutters = 2
     private val engineCountStart : Int

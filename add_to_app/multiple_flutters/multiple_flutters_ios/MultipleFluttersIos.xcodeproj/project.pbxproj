@@ -113,6 +113,7 @@
 				0D61B1DB25BB8A2300A1A590 /* Frameworks */,
 				0D61B1DC25BB8A2300A1A590 /* Resources */,
 				D93C82A75960A3ABB9D69453 /* [CP] Embed Pods Frameworks */,
+				474C1AE3764283F948D2E5F3 /* [CP-User] Embed Flutter Build multiple_flutters_module Script */,
 			);
 			buildRules = (
 			);
@@ -190,6 +191,16 @@
 			shellPath = /bin/sh;
 			shellScript = "diff \"${PODS_PODFILE_DIR_PATH}/Podfile.lock\" \"${PODS_ROOT}/Manifest.lock\" > /dev/null\nif [ $? != 0 ] ; then\n    # print error to STDERR\n    echo \"error: The sandbox is not in sync with the Podfile.lock. Run 'pod install' or update your CocoaPods installation.\" >&2\n    exit 1\nfi\n# This output is used by Xcode 'outputs' to avoid re-running this script phase.\necho \"SUCCESS\" > \"${SCRIPT_OUTPUT_FILE_0}\"\n";
 			showEnvVarsInLog = 0;
+		};
+		474C1AE3764283F948D2E5F3 /* [CP-User] Embed Flutter Build multiple_flutters_module Script */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			name = "[CP-User] Embed Flutter Build multiple_flutters_module Script";
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "set -e\nset -u\nsource \"${SRCROOT}/../multiple_flutters_module/.ios/Flutter/flutter_export_environment.sh\"\nexport VERBOSE_SCRIPT_LOGGING=1 && \"$FLUTTER_ROOT\"/packages/flutter_tools/bin/xcode_backend.sh embed_and_thin";
 		};
 		9A714FC9CCEF3D4EFCAF0E2F /* [CP-User] Run Flutter Build multiple_flutters_module Script */ = {
 			isa = PBXShellScriptBuildPhase;
