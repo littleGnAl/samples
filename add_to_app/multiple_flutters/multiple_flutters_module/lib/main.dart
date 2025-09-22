@@ -112,8 +112,7 @@ class _MyHomePageState extends State<MyHomePage> with WidgetsBindingObserver {
               },
             ),
           )
-          // ..loadRequest(Uri.parse('https://flutter.dev'));
-          ..loadRequest(Uri.parse('https://www.baidu.com/'));
+          ..loadRequest(Uri.parse('https://google.com'));
   }
 
   @override
