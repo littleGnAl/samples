@@ -16,8 +16,13 @@ class SingleFlutterViewController: FlutterViewController, DataModelObserver {
 
   init(withEntrypoint entryPoint: String?) {
     let appDelegate: AppDelegate = UIApplication.shared.delegate as! AppDelegate
-    let newEngine = appDelegate.engines.makeEngine(withEntrypoint: entryPoint, libraryURI: nil)
-    GeneratedPluginRegistrant.register(with: newEngine)
+    let newEngine = appDelegate.flutterEngine
+    
+//    let flutterEngine = FlutterEngine(name: "my flutter engine")
+//    flutterEngine.run();
+//    let vc = FlutterViewController(engine: flutterEngine, nibName: nil, bundle: nil);
+    
+    
     super.init(engine: newEngine, nibName: nil, bundle: nil)
     DataModel.shared.addObserver(observer: self)
   }
@@ -39,17 +44,17 @@ class SingleFlutterViewController: FlutterViewController, DataModelObserver {
   override func viewDidLoad() {
     super.viewDidLoad()
     channel = FlutterMethodChannel(
-      name: "multiple-flutters", binaryMessenger: self.engine!.binaryMessenger)
+      name: "multiple-flutters", binaryMessenger: self.engine.binaryMessenger)
     channel!.invokeMethod("setCount", arguments: DataModel.shared.count)
     let navController = self.navigationController!
-    channel!.setMethodCallHandler { (call: FlutterMethodCall, result: @escaping FlutterResult) in
+    channel!.setMethodCallHandler { [weak self](call: FlutterMethodCall, result: @escaping FlutterResult) in
       if call.method == "incrementCount" {
         DataModel.shared.count = DataModel.shared.count + 1
         result(nil)
       } else if call.method == "next" {
         let storyboard = UIStoryboard(name: "Main", bundle: nil)
         let vc = storyboard.instantiateViewController(withIdentifier: "NativeViewCount")
-        navController.pushViewController(vc, animated: true)
+        self?.navigationController?.pushViewController(vc, animated: true)
         result(nil)
       } else {
         result(FlutterMethodNotImplemented)

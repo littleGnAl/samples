@@ -4,11 +4,17 @@
 
 import Flutter
 import UIKit
+import FlutterPluginRegistrant
 
 /// The app's UIApplicationDelegate.
 @main
 class AppDelegate: UIResponder, UIApplicationDelegate {
-  let engines = FlutterEngineGroup(name: "multiple-flutters", project: nil)
+//  let engines = FlutterEngineGroup(name: "multiple-flutters", project: nil)
+  
+  lazy var flutterEngine = FlutterEngine(name: "my flutter engine",
+                                      project: nil,
+                       allowHeadlessExecution: true,
+                           restorationEnabled: true)
 
   func application(
     _ application: UIApplication,
@@ -28,6 +34,13 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         "📣 NOTICE: the memory and CPU costs for Flutter engine groups are significantly less here than in debug builds.  See also: https://github.com/dart-lang/sdk/issues/36097"
       )
     }
+    
+//    let flutterEngine = FlutterEngine(name: "my flutter engine")
+    flutterEngine.enableMultiView();
+    flutterEngine.viewController = nil
+    flutterEngine.run();
+    // Connects plugins with iOS platform code to this app.
+    GeneratedPluginRegistrant.register(with: self.flutterEngine);
 
     return true
   }
