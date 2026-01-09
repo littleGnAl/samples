@@ -11,7 +11,10 @@ import FlutterPluginRegistrant
 class AppDelegate: UIResponder, UIApplicationDelegate {
 //  let engines = FlutterEngineGroup(name: "multiple-flutters", project: nil)
   
-  lazy var flutterEngine = FlutterEngine(name: "my flutter engine")
+  lazy var flutterEngine = FlutterEngine(name: "my flutter engine",
+                                      project: nil,
+                       allowHeadlessExecution: true,
+                           restorationEnabled: true)
 
   func application(
     _ application: UIApplication,
@@ -32,6 +35,9 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
       )
     }
     
+//    let flutterEngine = FlutterEngine(name: "my flutter engine")
+    flutterEngine.enableMultiView();
+    flutterEngine.viewController = nil
     flutterEngine.run();
     // Connects plugins with iOS platform code to this app.
     GeneratedPluginRegistrant.register(with: self.flutterEngine);

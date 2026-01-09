@@ -45,18 +45,19 @@ class DoubleFlutterActivity : FragmentActivity(), EngineBindingsDelegate {
         setContentView(root)
 
         for (i in 0 until numberOfFlutters) {
-            val engineId = engineCountStart + i
-            val containerId = 12345 + engineId
+//            val engineId = engineCountStart + i
+            val engineId = (application as App).engine.engineId
+            val containerId = (12345 + i + engineId).toInt()
             val flutterContainer = FrameLayout(this)
             root.addView(flutterContainer)
-            flutterContainer.id = containerId
+            flutterContainer.id = containerId.toInt()
             flutterContainer.layoutParams = LinearLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 1.0f
             )
             val engine = if (i == 0) topBindings.engine else bottomBindings.engine
-            FlutterEngineCache.getInstance().put(engineId.toString(), engine)
+//            FlutterEngineCache.getInstance().put(engineId.toString(), engine)
             val flutterFragment =
                 FlutterFragment.withCachedEngine(engineId.toString()).build<FlutterFragment>()
             fragmentManager

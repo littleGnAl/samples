@@ -5,6 +5,7 @@ import androidx.appcompat.app.AppCompatActivity
 import android.os.Bundle
 import android.view.View
 import android.widget.TextView
+import io.flutter.embedding.android.FlutterActivity
 
 /**
  * The activity that uses standard platform UI APIs.
@@ -46,6 +47,15 @@ class MainActivity : AppCompatActivity(), DataModelObserver {
         val nextClass =
             if (mainActivityIdentifier % 2 == 0) SingleFlutterActivity::class.java else DoubleFlutterActivity::class.java
         val flutterIntent = Intent(this, nextClass)
+//        val flutterIntent = if (mainActivityIdentifier % 2 == 0) {
+//            FlutterActivity.CachedEngineIntentBuilder(
+//                SingleFlutterActivity::class.java,
+//                (application as App).engine.engineId.toString()
+//            ).build(this)
+////            FlutterActivity.withCachedEngine((application as App).engine.engineId.toString())
+//        } else {
+//            Intent(this, DoubleFlutterActivity::class.java)
+//        }
         startActivity(flutterIntent)
     }
 

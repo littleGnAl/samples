@@ -42,7 +42,8 @@ class EngineBindings(activity: Activity, delegate: EngineBindingsDelegate, entry
             DartExecutor.DartEntrypoint(
                 FlutterInjector.instance().flutterLoader().findAppBundlePath(), entrypoint
             )
-        engine = app.engines.createAndRunEngine(activity, dartEntrypoint)
+//        engine = app.engines.createAndRunEngine(activity, dartEntrypoint)
+        engine = app.engine
         this.delegate = delegate
         channel = MethodChannel(engine.dartExecutor.binaryMessenger, "multiple-flutters")
     }
@@ -74,7 +75,7 @@ class EngineBindings(activity: Activity, delegate: EngineBindingsDelegate, entry
      * This tears down the messaging connections on the platform channel and the DataModel.
      */
     fun detach() {
-        engine.destroy();
+//        engine.destroy();
         DataModel.instance.removeObserver(this)
         channel.setMethodCallHandler(null)
     }

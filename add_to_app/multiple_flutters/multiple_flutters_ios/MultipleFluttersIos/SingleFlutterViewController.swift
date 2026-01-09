@@ -17,6 +17,12 @@ class SingleFlutterViewController: FlutterViewController, DataModelObserver {
   init(withEntrypoint entryPoint: String?) {
     let appDelegate: AppDelegate = UIApplication.shared.delegate as! AppDelegate
     let newEngine = appDelegate.flutterEngine
+    
+//    let flutterEngine = FlutterEngine(name: "my flutter engine")
+//    flutterEngine.run();
+//    let vc = FlutterViewController(engine: flutterEngine, nibName: nil, bundle: nil);
+    
+    
     super.init(engine: newEngine, nibName: nil, bundle: nil)
     DataModel.shared.addObserver(observer: self)
   }

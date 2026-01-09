@@ -41,6 +41,17 @@ android {
     namespace 'dev.flutter.multipleflutters'
 }
 
+configurations.all {
+    resolutionStrategy {
+        eachDependency { details ->
+            if (details.requested.group == "io.flutter" &&
+                    details.requested.name == "arm64_v8a_debug") {
+                cacheChangingModulesFor 1, "seconds"
+            }
+        }
+    }
+}
+
 dependencies {
 
     implementation "org.jetbrains.kotlin:kotlin-stdlib:$kotlin_version"

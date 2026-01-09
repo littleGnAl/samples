@@ -2,6 +2,8 @@ package dev.flutter.multipleflutters
 
 import android.app.Application
 import io.flutter.Log
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.embedding.engine.FlutterEngineCache
 import io.flutter.embedding.engine.FlutterEngineGroup
 
 /**
@@ -12,9 +14,13 @@ import io.flutter.embedding.engine.FlutterEngineGroup
 class App : Application() {
     lateinit var engines: FlutterEngineGroup
 
+    lateinit var engine: FlutterEngine
+
     override fun onCreate() {
         super.onCreate()
         Log.setLogLevel(Log.VERBOSE)
         engines = FlutterEngineGroup(this)
+        engine = FlutterEngine(this)
+        FlutterEngineCache.getInstance().put(engine.engineId.toString(), engine)
     }
 }

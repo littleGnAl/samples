@@ -27,7 +27,11 @@ class SingleFlutterActivity : FlutterActivity(), EngineBindingsDelegate {
     }
 
     override fun provideFlutterEngine(context: Context): FlutterEngine? {
-        return engineBindings.engine
+        return (application as App).engine
+    }
+
+    override fun shouldDestroyEngineWithHost(): Boolean {
+        return false
     }
 
     override fun onNext() {
