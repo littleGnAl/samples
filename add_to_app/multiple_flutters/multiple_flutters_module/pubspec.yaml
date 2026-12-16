@@ -22,6 +22,7 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  deferred-components:
 
   module:
     androidX: true

@@ -2,22 +2,28 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart' show WidgetsBinding;
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart' as launcher;
 
-void main() => runApp(const MyApp(color: Colors.blue));
+import 'deferred_payload.dart' deferred as payload;
+
+void main() => runApp(const MyApp(color: Colors.blue, label: 'Single'));
 
 @pragma('vm:entry-point')
-void topMain() => runApp(const MyApp(color: Colors.green));
+void topMain() => runApp(const MyApp(color: Colors.green, label: 'A / top'));
 
 @pragma('vm:entry-point')
-void bottomMain() => runApp(const MyApp(color: Colors.purple));
+void bottomMain() =>
+    runApp(const MyApp(color: Colors.purple, label: 'B / bottom'));
 
 class MyApp extends StatelessWidget {
-  const MyApp({super.key, required this.color});
+  const MyApp({super.key, required this.color, required this.label});
 
   final MaterialColor color;
+  final String label;
 
   @override
   Widget build(BuildContext context) {
@@ -31,7 +37,7 @@ class MyApp extends StatelessWidget {
           elevation: 8,
         ),
       ),
-      home: const MyHomePage(title: 'Flutter Demo Home Page'),
+      home: MyHomePage(title: label),
     );
   }
 }
@@ -47,6 +53,34 @@ class MyHomePage extends StatefulWidget {
 class _MyHomePageState extends State<MyHomePage> {
   int? _counter = 0;
   late MethodChannel _channel;
+  String _loadStatus = 'Loading…';
+
+  bool get _supportsDeferredLoad =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+
+  Future<void> _loadDeferred() async {
+    final label = widget.title;
+    var completed = false;
+    debugPrint('[DeferredRepro] $label loadLibrary start');
+    // Diagnose a stuck Future without replacing it with a timeout or retry.
+    Future<void>.delayed(const Duration(seconds: 5), () {
+      if (!completed && mounted) {
+        debugPrint('[DeferredRepro] $label still pending after 5s');
+        setState(() => _loadStatus = 'load deferred code went wrong');
+      }
+    });
+    try {
+      await payload.loadLibrary();
+      final result = payload.describe(label);
+      debugPrint('[DeferredRepro] $label loadLibrary success: $result');
+      if (mounted) setState(() => _loadStatus = result);
+    } catch (error, stack) {
+      debugPrint('[DeferredRepro] $label loadLibrary error: $error\n$stack');
+      if (mounted) setState(() => _loadStatus = 'Error: $error');
+    } finally {
+      completed = true;
+    }
+  }
 
   @override
   void initState() {
@@ -62,6 +96,12 @@ class _MyHomePageState extends State<MyHomePage> {
         throw Exception('not implemented ${call.method}');
       }
     });
+
+    if (_supportsDeferredLoad && !kDebugMode) {
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        if (mounted) await _loadDeferred();
+      });
+    }
   }
 
   void _incrementCounter() {
@@ -77,6 +117,8 @@ class _MyHomePageState extends State<MyHomePage> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
+            if (_supportsDeferredLoad)
+              Text(kDebugMode ? 'Use a release APK' : _loadStatus),
             const Text('You have pushed the button this many times:'),
             Text(
               '$_counter',
