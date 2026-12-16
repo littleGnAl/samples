@@ -1,0 +1,135 @@
+name: Android ARM64 software emulator boot
+
+on:
+  push:
+    branches: [littlegnal/android-deferred-macos-arm64-tcg-ci]
+    paths: [.github/workflows/android-arm64-tcg-boot.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  boot:
+    runs-on: macos-26
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Install ARM64 emulator preview and system image
+        run: |
+          test "$(uname -m)" = arm64
+          sysctl hw.ncpu hw.memsize
+          sysctl kern.hv_support || true
+          host_sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:?Android SDK not found}}"
+          sdk="$RUNNER_TEMP/android-tcg-sdk"
+          avds="$RUNNER_TEMP/android-tcg-avds"
+          mkdir -p "$sdk" "$avds"
+          cp -R "$host_sdk/licenses" "$sdk/"
+          export ANDROID_HOME="$sdk" ANDROID_SDK_ROOT="$sdk"
+          "$host_sdk/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$sdk" --channel=3 \
+            "platform-tools" "emulators;latest" "system-images;android-37.0;default;arm64-v8a"
+          qemu="$sdk/emulators/latest/bin/qemu-system-aarch64"
+          "$qemu" --version | tee "$RUNNER_TEMP/qemu-version.txt"
+          grep -Eq 'QEMU emulator version 11\.' "$RUNNER_TEMP/qemu-version.txt"
+          test -x "$sdk/emulators/latest/emulator"
+          echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$sdk" >> "$GITHUB_ENV"
+          echo "ANDROID_AVD_HOME=$avds" >> "$GITHUB_ENV"
+
+      - name: Boot with TCG and verify ARM64 ABI
+        env:
+          ANDROID_I_WANT_MY_TCG: 'yes'
+        run: |
+          avd="$ANDROID_AVD_HOME/ci_arm64.avd"
+          mkdir -p "$avd"
+          cat > "$ANDROID_AVD_HOME/ci_arm64.ini" <<EOF
+          avd.ini.encoding=UTF-8
+          path=$avd
+          target=android-37
+          EOF
+          cat > "$avd/config.ini" <<'EOF'
+          AvdId=ci_arm64
+          avd.ini.displayname=ci_arm64
+          image.sysdir.1=system-images/android-37.0/default/arm64-v8a/
+          target=android-37
+          tag.id=default
+          abi.type=arm64-v8a
+          hw.cpu.arch=arm64
+          hw.ramSize=2048
+          disk.dataPartition.size=4G
+          hw.lcd.width=720
+          hw.lcd.height=1600
+          hw.lcd.density=320
+          EOF
+          python3 - <<'PY'
+          import os
+          import subprocess
+          import time
+          from pathlib import Path
+
+          sdk = Path(os.environ["ANDROID_HOME"])
+          runner_temp = Path(os.environ["RUNNER_TEMP"])
+          emulator = sdk / "emulators/latest/emulator"
+          adb = [str(sdk / "platform-tools/adb"), "-s", "emulator-5554"]
+          args = ["-avd", "ci_arm64", "-port", "5554", "-accel", "off",
+                  "-gpu", "lavapipe", "-no-window", "-no-audio", "-no-boot-anim",
+                  "-no-snapshot", "-cores", "3", "-memory", "2048",
+                  "-verbose", "-show-kernel"]
+
+          def prop(name):
+              try:
+                  return subprocess.check_output(
+                      [*adb, "shell", "getprop", name], stderr=subprocess.DEVNULL,
+                      timeout=10, text=True,
+                  ).strip()
+              except (subprocess.TimeoutExpired, subprocess.CalledProcessError):
+                  return ""
+
+          with (runner_temp / "emulator-tcg.log").open("w") as log:
+              process = subprocess.Popen([str(emulator), *args], stdout=log,
+                                         stderr=subprocess.STDOUT)
+              start = time.monotonic()
+              try:
+                  while time.monotonic() - start < 900:
+                      if process.poll() is not None:
+                          raise SystemExit(f"Emulator exited: {process.returncode}")
+                      if prop("sys.boot_completed") == "1":
+                          abi = prop("ro.product.cpu.abi")
+                          if abi:
+                              elapsed = round(time.monotonic() - start)
+                              print(f"boot_completed=1, abi={abi}, elapsed={elapsed}s")
+                              if abi != "arm64-v8a":
+                                  raise SystemExit(f"Unexpected ABI: {abi}")
+                              with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out:
+                                  out.write(f"TCG boot completed in {elapsed}s; ABI: {abi}.\n")
+                              break
+                      time.sleep(5)
+                  else:
+                      raise SystemExit("Android did not finish booting in 900 seconds.")
+              finally:
+                  if process.poll() is None:
+                      try:
+                          subprocess.run([*adb, "emu", "kill"], timeout=5, check=False)
+                          process.wait(timeout=10)
+                      except subprocess.TimeoutExpired:
+                          process.kill()
+                          process.wait()
+          PY
+
+      - name: Show emulator log tail
+        if: always()
+        run: |
+          if test -f "$RUNNER_TEMP/emulator-tcg.log"; then
+            tail -n 100 "$RUNNER_TEMP/emulator-tcg.log"
+          fi
+
+      - name: Save emulator diagnostics
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-arm64-tcg-diagnostics
+          path: |
+            ${{ runner.temp }}/qemu-version.txt
+            ${{ runner.temp }}/emulator-tcg.log
+          if-no-files-found: ignore
