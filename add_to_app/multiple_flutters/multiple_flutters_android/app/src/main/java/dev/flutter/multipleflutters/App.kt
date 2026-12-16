@@ -1,6 +1,7 @@
 package dev.flutter.multipleflutters
 
 import android.app.Application
+import io.flutter.FlutterInjector
 import io.flutter.embedding.engine.FlutterEngineGroup
 
 /**
@@ -13,6 +14,13 @@ class App : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        if (!BuildConfig.DEBUG) {
+            FlutterInjector.setInstance(
+                FlutterInjector.Builder()
+                    .setDeferredComponentManager(LocalDeferredLibraryManager(this))
+                    .build()
+            )
+        }
         engines = FlutterEngineGroup(this)
     }
 }
