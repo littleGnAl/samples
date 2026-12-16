@@ -1,0 +1,61 @@
+name: Android deferred loading (macOS ARM64)
+on:
+  push:
+    branches: [littlegnal/android-deferred-macos-arm64-ci]
+permissions:
+  contents: read
+jobs:
+  arm64:
+    runs-on: macos-15
+    timeout-minutes: 35
+    env:
+      SAMPLE: add_to_app/multiple_flutters
+      RESULTS: ${{ runner.temp }}/deferred-results
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: zulu
+          java-version: '21'
+      - name: Check native ARM64 and emulator acceleration
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p "$RESULTS"
+          uname -m | tee "$RESULTS/host-abi.txt"
+          test "$(uname -m)" = arm64
+          sdkmanager --install emulator
+          "$ANDROID_HOME/emulator/emulator" -accel-check 2>&1 | tee "$RESULTS/accel-check.txt"
+          if ! grep -qx '0' "$RESULTS/accel-check.txt"; then
+            echo "::error::The macOS ARM64 host did not report usable VM acceleration."
+            exit 1
+          fi
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: '3.50.3'
+          channel: stable
+          architecture: arm64
+      - name: Build and inspect ARM64 release APK
+        shell: bash
+        run: |
+          sdkmanager --install 'platforms;android-36' 'ndk;28.2.13676358' 'cmake;3.22.1'
+          bash "$SAMPLE/build_android_deferred_repro.sh" android-arm64
+      - name: Boot ARM64 Android and run both load orders
+        uses: reactivecircus/android-emulator-runner@v2.37.0
+        with:
+          api-level: 35
+          target: google_apis
+          arch: arm64-v8a
+          emulator-boot-timeout: 300
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader -noaudio -no-boot-anim -no-snapshot -accel on
+          script: python3 "$SAMPLE/test_android_deferred_emulator.py"
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: macos-arm64-deferred-evidence
+          path: ${{ env.RESULTS }}
+          if-no-files-found: ignore
